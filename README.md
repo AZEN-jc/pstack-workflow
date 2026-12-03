@@ -1,5 +1,7 @@
 # Pstack: Deterministic Worktree Swarm & 4-Gate Verification Engine for Coding Agents
 
+[![M8ven Score](https://m8ven.ai/badge/mcp/azen-jc/pstack-workflow)](https://m8ven.ai/mcp/azen-jc/pstack-workflow?s=readme)
+
 <p align="center"><b>English</b> | <b><a href="./README_ZH.md">简体中文</a></b></p>
 
 <p align="center">
