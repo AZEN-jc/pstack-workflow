@@ -1,0 +1,46 @@
+name: Bug Report
+description: Report a reproducible bug in pstack-workflow
+title: "[Bug]: "
+labels: ["bug", "triage"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: What happened?
+      description: Concise description of the bug and expected behavior.
+    validations:
+      required: true
+  - type: dropdown
+    id: host
+    attributes:
+      label: Coding Agent Host
+      options:
+        - Codex CLI / App
+        - Claude Code
+        - OpenCode
+        - Cursor IDE
+        - Antigravity
+        - Pi Agent
+        - WorkBuddy AI
+        - Standalone CLI / MCP
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: OS, Git version, and Python version (e.g. macOS 15, git 2.47, Python 3.12).
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Exact commands run (e.g. `pstack route ...`, `pstack swarm --dry-run`, `pstack verify all`).
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Output / `pstack status`
+      render: shell

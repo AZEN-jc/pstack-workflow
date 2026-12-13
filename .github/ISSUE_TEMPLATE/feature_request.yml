@@ -1,0 +1,32 @@
+name: Feature Request
+description: Suggest a new language router rule, host adapter, gate, or workflow enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: component
+    attributes:
+      label: Target Component
+      options:
+        - Bilingual Repo-Map Router (pstack_router.py)
+        - Parallel Git Worktree Scheduler (pstack_scheduler.py)
+        - 4-Gate Verifier (pstack-verify.py)
+        - Stdio MCP Server (pstack-mcp.py)
+        - Host Adapter / Skills
+        - Packaging / CLI / Docs
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What workflow bottleneck or agent failure mode does this solve?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: Concrete CLI flags, schema, or behavior you envision.
+    validations:
+      required: true

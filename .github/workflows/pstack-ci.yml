@@ -69,3 +69,44 @@ jobs:
             benchmarks/latest-report.md
             benchmarks/latest-metrics.json
             benchmarks/ab-experiments.tsv
+
+  python-matrix:
+    name: Python ${{ matrix.python-version }} compatibility
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Configure Git identity for worktree tests
+        run: |
+          git config --global user.name "pstack-ci"
+          git config --global user.email "ci@pstack.local"
+
+      - name: Run unit test suite
+        run: python3 -m unittest discover -s tests -v
+
+      - name: Run MCP stdio self-test
+        run: python3 scripts/pstack-mcp.py --self-test
+
+      - name: Syntax check all Python scripts
+        run: python3 -m py_compile scripts/*.py tests/*.py pstack_pkg/*.py setup.py
+
+      - name: Build wheel and smoke test the installed CLI
+        env:
+          PSTACK_SKIP_AUTO_SYNC: "1"
+        run: |
+          python3 -m pip install --upgrade pip build
+          python3 -m build --wheel --outdir dist
+          python3 -m venv /tmp/pstack-venv
+          /tmp/pstack-venv/bin/pip install dist/*.whl
+          cd /tmp
+          /tmp/pstack-venv/bin/pstack-mcp --self-test

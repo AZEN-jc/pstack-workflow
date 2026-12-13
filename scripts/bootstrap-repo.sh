@@ -79,7 +79,7 @@ register_global_agents() {
 
 print_status() {
   echo "===================================================================="
-  echo "PSTACK v3.2 MULTI-AGENT & GLOBAL CLI MOUNT STATUS"
+  echo "PSTACK v3.3 MULTI-AGENT & GLOBAL CLI MOUNT STATUS"
   echo "===================================================================="
   local entries=(
     "Global Anchor (PSTACK_HOME):$HOME/.config/pstack/home"

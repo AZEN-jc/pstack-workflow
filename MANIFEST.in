@@ -1,0 +1,11 @@
+graft scripts
+graft .agents
+graft adapters
+graft tests
+graft benchmarks
+graft .cursor
+graft docs
+include LICENSE README.md README_ZH.md CHANGELOG.md CONTRIBUTING.md SECURITY.md
+include AGENTS.md CLAUDE.md pyproject.toml setup.py MANIFEST.in
+global-exclude *.pyc
+prune .agents/worktrees
