@@ -7,7 +7,7 @@ name = "pstack-workflow"
 version = "3.3.0"
 description = "Deterministic orchestration & 4-gate verification engine for coding agents: bilingual Repo-Map router, parallel Git worktree swarm, auto-rework & zero-dep stdio MCP across 8 hosts."
 readme = "README.md"
-license = { file = "LICENSE" }
+license = { text = "MIT" }
 requires-python = ">=3.10"
 authors = [
   { name = "Zen Ao", email = "azen07508@gmail.com" },

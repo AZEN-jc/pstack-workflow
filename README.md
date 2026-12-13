@@ -147,6 +147,15 @@ args = []
 
 Execute the following commands in terminal for global setup:
 
+Install from PyPI for the CLI and MCP server only [Offline-Measured].
+
+```bash
+pipx install pstack-workflow
+uvx --from pstack-workflow pstack-mcp --self-test
+```
+
+Clone the repository for the full 8-host global mount [Offline-Measured].
+
 ```bash
 # 1. Mount 8 agent skills, OpenCode slash commands, and ~/.local/bin/pstack
 ./scripts/bootstrap-repo.sh --global
