@@ -144,6 +144,15 @@ args = []
 
 在终端运行以下命令完成 8 路宿主全局挂载与跨项目初始化：
 
+只用 CLI 与 MCP 服务时可从 PyPI 安装 [离线实测 Offline-Measured]。
+
+```bash
+pipx install pstack-workflow
+uvx --from pstack-workflow pstack-mcp --self-test
+```
+
+需要 8 路宿主全局挂载时请克隆仓库 [离线实测 Offline-Measured]。
+
 ```bash
 # 1. 一键挂载 8 路 Agent 技能、OpenCode 斜杠命令与 ~/.local/bin/pstack
 ./scripts/bootstrap-repo.sh --global
