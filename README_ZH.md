@@ -1,5 +1,14 @@
 # Pstack：面向编程 Agent 的确定性 Worktree 并行调度与 4-Gate 验证引擎
 
+<p align="center">
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License" />
+  </a>
+  <a href="https://github.com/AZEN-jc/pstack-workflow/releases/latest">
+    <img src="https://img.shields.io/github/v/release/AZEN-jc/pstack-workflow" alt="Release" />
+  </a>
+</p>
+
 <p align="center"><b><a href="./README.md">English</a></b> | <b>简体中文</b></p>
 
 <p align="center">
@@ -12,7 +21,7 @@
 <p align="center">
   <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Ecosystem-8_Hosts_%2B_Stdio_MCP_Server-06B6D4?style=flat-square" alt="Ecosystem" /></a>
   <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Isolation-3--Way_Git_Merge_%2B_Scope_Lock-F97316?style=flat-square" alt="Isolation" /></a>
-  <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Tests-25_Unit_Tests_%2B_ABCD_Bench-E11D48?style=flat-square" alt="Benchmark" /></a>
+  <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Tests-31_Unit_Tests_%2B_ABCD_Bench-E11D48?style=flat-square" alt="Benchmark" /></a>
 </p>
 
 > 面向多智能体工作区的跨客户端自动路由、并行 Worktree 调度与四重门禁引擎 [离线实测 Offline-Measured]。
@@ -39,7 +48,7 @@
 | **门禁一报错就要人擦屁股** | 单测或代码检查没过就原地停摆，等待人工手动重发提示词。 | **有界自动回炉闭环 (`--max-rework 2`) 与脏树补丁隔离**。自动提取报错注入交接单并拉起全新子进程修复；崩溃残骸剥离为 `.patch`。 | 门禁失败全自动无状态回炉自愈 |
 | **满屏客套与行号漂移失灵** | 寒暄废话挤爆上下文，改几行代码后原有的行号指针全部指偏。 | **Tier 0 极简核 (≤48行) + AST 符号自愈 (`file:start-end#symbol`)**。`--fix` 自动重定位漂移函数行号，内联代码限制 15 行。 | 首轮交接载荷缩减 93.5% |
 | **既当运动员又当裁判** | 同一个窗口写完代码自己夸自己通过，测试根本没跑或静默失败。 | **Gate 4 组合工具链 + 严格盲审 (`--blind`)**。自动串联 `Test + Lint + Typecheck` 落盘 SHA256，剥离自述供 Tab 2 盲审。 | 12/12 变异故障样本 100% 拦截 |
-| **绕过检查直接提交 Git** | Agent 忘记执行检查命令，直接把带坏味道的代码提交入库。 | **物理 Pre-Commit 钩子 (`pstack hook`) + 原生 MCP 服务 (`pstack mcp`)**。在 `git commit` 时强制锁死门禁，暴露 5 个标准 Stdio MCP 工具。 | 提交阶段 100% 物理级防绕过 |
+| **绕过检查直接提交 Git** | Agent 忘记执行检查命令，直接把带坏味道的代码提交入库。 | **物理 Pre-Commit 钩子 (`pstack hook`) + 原生 MCP 服务 (`pstack mcp`)**。在 `git commit` 时强制锁死门禁，暴露 6 个标准 Stdio MCP 工具。 | 提交阶段 100% 物理级防绕过 |
 
 ---
 
@@ -82,7 +91,7 @@
 - **中英双语 Repo-Map 与五角色模型矩阵 (`models.json`)**：将 `coordinator`、`architect`、`builder`、`reviewer`、`verifier` 按复杂度映射至 `fast_tier` 或 `deep_tier` 模型 [离线实测 Offline-Measured]。
 - **真并行 Worktree 层级池与 Git 三路合并**：按拓扑波次并发运行无依赖节点，强制校验 `allowed_paths` 边界，并通过 `git apply --3way` 同步同文件并发修改与文件删除 [沙箱模拟 Sim-Verified]。
 - **有界自动回炉与双 Tab 严格盲审**：门禁失败时自动注入报错摘要并拉起全新子进程重试（上限 `--max-rework` 次），通过后输出 ≤25 行 `--blind` 盲审包供 Tab 2 独立裁决 [沙箱模拟 Sim-Verified]。
-- **物理 Pre-Commit 钩子与零依赖 MCP Server**：将门禁挂载至 `.git/hooks/pre-commit`，并通过 JSON-RPC 2.0 Stdio 原生暴露 `pstack_route`、`pstack_verify`、`pstack_swarm`、`pstack_arena`、`pstack_tree` 五大工具 [离线实测 Offline-Measured]。
+- **物理 Pre-Commit 钩子与零依赖 MCP Server**：将门禁挂载至 `.git/hooks/pre-commit`，并通过 JSON-RPC 2.0 Stdio 原生暴露 `pstack_triage`、`pstack_route`、`pstack_verify`、`pstack_swarm`、`pstack_arena`、`pstack_tree` 六大工具 [离线实测 Offline-Measured]。
 
 ---
 
@@ -94,7 +103,7 @@
 | :--- | :--- | :--- | :--- |
 | **Global Anchor (`PSTACK_HOME`)** | `~/.config/pstack/home` | 供 `pstack_resolver.py` 层叠回退 | 静态剧本母版 |
 | **Global CLI (`$PATH`)** | `~/.local/bin/pstack*` (13 个 CLI) | 任意目录直接运行 `pstack` | 统一命令行 |
-| **Native MCP Server (`stdio`)** | `~/.local/bin/pstack-mcp` (`pstack mcp`) | JSON-RPC 2.0 Stdio (5 个 MCP 工具) | 原生 MCP 协议服务 |
+| **Native MCP Server (`stdio`)** | `~/.local/bin/pstack-mcp` (`pstack mcp`) | JSON-RPC 2.0 Stdio (6 个 MCP 工具) | 原生 MCP 协议服务 |
 | **Git Pre-Commit Hook** | `.git/hooks/pre-commit` (`pstack hook install`) | 提交代码时自动强制触发门禁 | 物理级防绕过锁 |
 | **Antigravity (`agy`)** | `~/.gemini/config/skills/pstack` | `AGENTS.md` + `SKILL.md` | 原生子进程协同 |
 | **Claude Code (`claude`)** | `~/.claude/skills/pstack` | `CLAUDE.md` | 自动化终端 |
@@ -104,6 +113,30 @@
 | **WorkBuddy AI (`workbuddy`)** | `~/.workbuddy-ai/skills/pstack` | `AGENTS.md` + `SKILL.md` | 桌面端双 Tab 宿主 |
 | **Pi Agent (`pi`)** | `~/.pi/agent/skills/pstack` | `AGENTS.md` + `SKILL.md` | 极简桌面与终端宿主 |
 | **Universal Agent Pool** | `~/.agents/skills/pstack` | 跨宿主通用技能发现池 | 通用标准挂载点 |
+
+
+### 复制即用的 MCP 配置（Codex / Claude Code / Cursor / OpenCode）
+
+先安装软件包或挂载全局 CLI。再把下面这段加入宿主配置 [离线实测 Offline-Measured]。
+
+```json
+{
+  "mcpServers": {
+    "pstack": {
+      "command": "pstack-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+Codex CLI 用 TOML 而非 JSON。把下面这段加入 `~/.codex/config.toml` [离线实测 Offline-Measured]。
+
+```toml
+[mcp_servers.pstack]
+command = "pstack-mcp"
+args = []
+```
 
 ---
 
@@ -219,7 +252,7 @@ STATUS : ALL 4 HARNESS GATES GREEN (Return Code: 0)
     ├── pstack_scheduler.py          # 真并行 Worktree 层级池、三方 Git 合入与自动返工调度器
     ├── pstack_tree.py               # ASCII 任务树与 events.jsonl 可视化引擎
     ├── pstack_hook.py               # Git Pre-Commit 钩子管理器 (install|uninstall|status)
-    ├── pstack_mcp.py                # 零依赖 JSON-RPC 2.0 Stdio MCP 服务器 (暴露 5 大工具)
+    ├── pstack_mcp.py                # 零依赖 JSON-RPC 2.0 Stdio MCP 服务器 (暴露 6 大工具)
     ├── pstack_bench.py              # 可复现上下文压缩比与 12 组变异样本拦截基准测试套件
     ├── pstack_update.py             # 远程 Git 更新检查与跨 Agent 自同步工具
     ├── pstack-verify.py             # 四重门禁总控、Verifier 摘要与裁决校验器

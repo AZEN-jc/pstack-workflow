@@ -2,6 +2,15 @@
 
 [![M8ven Score](https://m8ven.ai/badge/mcp/azen-jc/pstack-workflow)](https://m8ven.ai/mcp/azen-jc/pstack-workflow?s=readme)
 
+<p align="center">
+  <a href="./LICENSE">
+    <img src="https://img.shields.io/badge/License-MIT-green.svg" alt="MIT License" />
+  </a>
+  <a href="https://github.com/AZEN-jc/pstack-workflow/releases/latest">
+    <img src="https://img.shields.io/github/v/release/AZEN-jc/pstack-workflow" alt="Release" />
+  </a>
+</p>
+
 <p align="center"><b>English</b> | <b><a href="./README_ZH.md">简体中文</a></b></p>
 
 <p align="center">
@@ -14,7 +23,7 @@
 <p align="center">
   <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Ecosystem-8_Hosts_%2B_Stdio_MCP_Server-06B6D4?style=flat-square" alt="Ecosystem" /></a>
   <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Isolation-3--Way_Git_Merge_%2B_Scope_Lock-F97316?style=flat-square" alt="Isolation" /></a>
-  <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Tests-25_Unit_Tests_%2B_ABCD_Bench-E11D48?style=flat-square" alt="Benchmark" /></a>
+  <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Tests-31_Unit_Tests_%2B_ABCD_Bench-E11D48?style=flat-square" alt="Benchmark" /></a>
 </p>
 
 > Client-agnostic task router, parallel Git worktree scheduler, and 4-gate verification engine for coding agents [Offline-Measured].
@@ -42,7 +51,7 @@ Multi-turn session token delta depends on conversation depth [Sim-Verified].
 | **Single-Shot Gate Failure** | Agent fails a lint or test check and stops for human cleanup. | **Bounded Auto-Rework Loop (`--max-rework 2`) & Crash Quarantine**. Injects gate failure digest into brief and spawns a fresh stateless retry; isolates crash diffs as `.patch`. | Autonomous self-healing retries |
 | **Conversational & Code Bloat** | Excessive filler and massive diffs with drifted line ranges. | **Tier 0 Core (≤48 lines) + AST Symbol Auto-Heal (`file:start-end#symbol`)**. Auto-relocates drifted line ranges via `--fix` and caps inline blocks at 15 lines. | Handoff payload cut by 93.5% |
 | **Conflicted Self-Review** | Agents declare their own code tested without running real checks. | **Gate 4 Composite Toolchain + Blind Verifier (`--blind`)**. Runs `Test + Lint + Typecheck`, records SHA256, and strips Builder narrative for Tab 2 blind review. | 12/12 adversarial mutations caught |
-| **Bypassed Verification** | Agents commit directly to Git without running verification commands. | **Physical Pre-Commit Hook (`pstack hook`) & Native MCP Server (`pstack mcp`)**. Enforces scope and code gates at `git commit` time; exposes 5 JSON-RPC 2.0 Stdio MCP tools. | 100% commit-time gate enforcement |
+| **Bypassed Verification** | Agents commit directly to Git without running verification commands. | **Physical Pre-Commit Hook (`pstack hook`) & Native MCP Server (`pstack mcp`)**. Enforces scope and code gates at `git commit` time; exposes 6 JSON-RPC 2.0 Stdio MCP tools. | 100% commit-time gate enforcement |
 
 ---
 
@@ -85,7 +94,7 @@ Running pstack needs no manual playbook copying. Decoupled templates ensure zero
 - **Bilingual Repo-Map & 5-Role Model Matrix (`models.json`)**: Maps `coordinator`, `architect`, `builder`, `reviewer`, and `verifier` across vendor-agnostic `fast_tier` and `deep_tier` models [Offline-Measured].
 - **Parallel Worktree Pool & 3-Way Git Merge**: Executes independent DAG waves concurrently, enforces `allowed_paths` boundaries, and merges non-overlapping edits and file deletions via `git apply --3way` [Sim-Verified].
 - **Bounded Auto-Rework & Blind Dual-Tab Verification**: Automatically retries failed gates up to `--max-rework` times with fresh subagents, then generates a ≤25-line `--blind` review pack for independent Tab 2 verdict [Sim-Verified].
-- **Physical Pre-Commit Hook & Zero-Dependency MCP Server**: Locks verification into `.git/hooks/pre-commit` and exposes `pstack_route`, `pstack_verify`, `pstack_swarm`, `pstack_arena`, and `pstack_tree` over JSON-RPC 2.0 Stdio [Offline-Measured].
+- **Physical Pre-Commit Hook & Zero-Dependency MCP Server**: Locks verification into `.git/hooks/pre-commit` and exposes `pstack_triage`, `pstack_route`, `pstack_verify`, `pstack_swarm`, `pstack_arena`, and `pstack_tree` over JSON-RPC 2.0 Stdio [Offline-Measured].
 
 ---
 
@@ -97,7 +106,7 @@ One bootstrap run mounts pstack across 8 hosts. Global CLI executables activate 
 | :--- | :--- | :--- | :--- |
 | **Global Anchor (`PSTACK_HOME`)** | `~/.config/pstack/home` | Fallback root for `pstack_resolver.py` | Static playbook templates |
 | **Global CLI (`$PATH`)** | `~/.local/bin/pstack*` (13 CLIs) | Run `pstack` directly anywhere | Unified command-line interface |
-| **Native MCP Server (`stdio`)** | `~/.local/bin/pstack-mcp` (`pstack mcp`) | JSON-RPC 2.0 Stdio (5 MCP tools) | Native tool calling for MCP hosts |
+| **Native MCP Server (`stdio`)** | `~/.local/bin/pstack-mcp` (`pstack mcp`) | JSON-RPC 2.0 Stdio (6 MCP tools) | Native tool calling for MCP hosts |
 | **Git Pre-Commit Hook** | `.git/hooks/pre-commit` (`pstack hook install`) | Automatic commit-time gate check | Physical anti-bypass enforcement |
 | **Antigravity (`agy`)** | `~/.gemini/config/skills/pstack` | `AGENTS.md` + `SKILL.md` | Native subagent orchestration |
 | **Claude Code (`claude`)** | `~/.claude/skills/pstack` | `CLAUDE.md` | Automated terminal workflow |
@@ -107,6 +116,30 @@ One bootstrap run mounts pstack across 8 hosts. Global CLI executables activate 
 | **WorkBuddy AI (`workbuddy`)** | `~/.workbuddy-ai/skills/pstack` | `AGENTS.md` + `SKILL.md` | Desktop dual-tab workspace host |
 | **Pi Agent (`pi`)** | `~/.pi/agent/skills/pstack` | `AGENTS.md` + `SKILL.md` | Minimal desktop and terminal host |
 | **Universal Agent Pool** | `~/.agents/skills/pstack` | Cross-host universal skill pool | Standardized mount point |
+
+
+### Copy-Paste MCP Config (Codex / Claude Code / Cursor / OpenCode)
+
+Install the package or mount the global CLI first. Then add this server entry to your host config [Offline-Measured].
+
+```json
+{
+  "mcpServers": {
+    "pstack": {
+      "command": "pstack-mcp",
+      "args": []
+    }
+  }
+}
+```
+
+Codex CLI uses TOML instead of JSON. Add this block to `~/.codex/config.toml` [Offline-Measured].
+
+```toml
+[mcp_servers.pstack]
+command = "pstack-mcp"
+args = []
+```
 
 ---
 
@@ -222,7 +255,7 @@ See [UPGRADE_V2.md](./UPGRADE_V2.md) for full v3.0 and v3.1 kernel hardening spe
     ├── pstack_scheduler.py          # Parallel Worktree DAG pool, 3-way Git merge, and auto-rework loop
     ├── pstack_tree.py               # ASCII DAG tree and events.jsonl visualizer
     ├── pstack_hook.py               # Git pre-commit hook manager (install|uninstall|status)
-    ├── pstack_mcp.py                # Zero-dependency JSON-RPC 2.0 Stdio MCP server (5 tools)
+    ├── pstack_mcp.py                # Zero-dependency JSON-RPC 2.0 Stdio MCP server (6 tools)
     ├── pstack_bench.py              # Reproducible compression and 12-case adversarial mutation benchmark
     ├── pstack_update.py             # Remote Git update checker and self-updater
     ├── pstack-verify.py             # 4-gate harness suite and verifier verdict evaluator

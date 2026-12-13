@@ -14,3 +14,8 @@ venv/
 .agents/worktrees/
 .agents/handoffs/dag-state.json
 .agents/handoffs/events.jsonl
+
+# Python packaging artifacts
+dist/
+build/
+*.egg-info/
