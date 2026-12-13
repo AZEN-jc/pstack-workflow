@@ -164,6 +164,9 @@ def _upsert_codex_toml_mcp(config_path: Path, mcp_bin: str) -> str:
         if parsed_after.get("mcp_servers", {}).get("pstack") != desired_obj:
             return "error: TOML post-write verification mismatch"
 
+    if existed and new_raw == raw:
+        return "unchanged"
+
     config_path.parent.mkdir(parents=True, exist_ok=True)
     config_path.write_text(new_raw, encoding="utf-8")
     return "updated" if existed else "created"
