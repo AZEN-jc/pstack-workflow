@@ -30,6 +30,7 @@ SKILL_TARGET_SPECS: tuple[tuple[str, str], ...] = (
     (".codex", ".codex/skills/pstack"),
     (".config/opencode", ".config/opencode/skills/pstack"),
     (".cursor", ".cursor/skills-cursor/pstack"),
+    (".cline", ".cline/skills/pstack"),
     (".workbuddy-ai", ".workbuddy-ai/skills/pstack"),
     (".workbuddy", ".workbuddy/skills/pstack"),
     (".pi/agent", ".pi/agent/skills/pstack"),

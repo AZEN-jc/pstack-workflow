@@ -1521,6 +1521,7 @@ Test pointer auto healing.
                 ".codex",
                 ".config/opencode",
                 ".cursor",
+                ".cline",
                 ".workbuddy-ai",
                 ".workbuddy",
                 ".pi/agent",
@@ -1539,6 +1540,7 @@ Test pointer auto healing.
                     f".codex/skills/{skill_name}",
                     f".config/opencode/skills/{skill_name}",
                     f".cursor/skills-cursor/{skill_name}",
+                    f".cline/skills/{skill_name}",
                     f".workbuddy-ai/skills/{skill_name}",
                     f".workbuddy/skills/{skill_name}",
                     f".pi/agent/skills/{skill_name}",
@@ -1550,6 +1552,60 @@ Test pointer auto healing.
 
             self.assertTrue((home / ".config" / "opencode" / "command" / "reframe.md").is_symlink())
             self.assertTrue((home / ".config" / "opencode" / "command" / "sharpen.md").is_symlink())
+
+    def test_bootstrap_cline_detection_mount_and_status(self) -> None:
+        bootstrap = SCRIPTS_DIR / "bootstrap-repo.sh"
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp).resolve()
+            env = os.environ.copy()
+            env["HOME"] = str(home)
+            env["PSTACK_SKIP_BOOTSTRAP_SYNC"] = "1"
+
+            absent_status = subprocess.run(
+                ["bash", str(bootstrap), "--status"],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertIn("Cline (cline)", absent_status.stdout)
+            self.assertIn("[NOT INSTALLED] Cline (cline)", absent_status.stdout)
+
+            (home / ".cline").mkdir()
+            proc = subprocess.run(
+                ["bash", str(bootstrap), "--global"],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stdout + proc.stderr)
+            cline_link = home / ".cline" / "skills" / "pstack"
+            self.assertTrue(cline_link.is_symlink())
+            self.assertEqual(cline_link.resolve(), (REPO_ROOT / ".agents" / "skills" / "pstack").resolve())
+            self.assertTrue((home / ".claude" / "skills" / "pstack").is_symlink())
+
+            status_proc = subprocess.run(
+                ["bash", str(bootstrap), "--status"],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(status_proc.returncode, 0, status_proc.stdout + status_proc.stderr)
+            self.assertIn("[MOUNTED] Cline (cline)", status_proc.stdout)
+            self.assertIn("[MOUNTED] Claude Code (claude)", status_proc.stdout)
+
+            cline_link.unlink()
+            missing_status = subprocess.run(
+                ["bash", str(bootstrap), "--status"],
+                env=env,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(missing_status.returncode, 0)
+            self.assertIn("[MISSING] Cline (cline)", missing_status.stdout)
 
     def test_comment_sicko_external_rule_review_tier(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
