@@ -263,7 +263,7 @@ BILINGUAL_LEXICON: dict[str, tuple[str, ...]] = {
     "越权": ("scope", "allowed", "violation"),
 }
 
-SUPPORTED_CODE_EXTENSIONS = (".py", ".ts", ".tsx", ".js", ".go", ".rs", ".sh")
+SUPPORTED_CODE_EXTENSIONS = (".py", ".ts", ".tsx", ".js", ".go", ".rs", ".sh", ".java", ".kt")
 REPOMAP_SKIP_DIRS = {
     ".git", "__pycache__", ".venv", "venv", "node_modules", "dist", "build", ".agents",
 }
@@ -467,6 +467,44 @@ def _extract_multilang_symbols(file_path: Path, content: str) -> list[tuple[int,
             if not m:
                 continue
             name = m.group(1)
+            if name in seen_names:
+                continue
+            end_line = _count_code_braces(lines, idx, suffix) or idx
+            seen_names.add(name)
+            symbols.append((idx, end_line, name))
+        return symbols
+
+    if suffix == ".java":
+        pat_java_class = re.compile(
+            r"^\s*(?:(?:public|abstract|final|strictfp|interface\s+)?)(?:class|interface|enum)\s+([A-Za-z_][A-Za-z0-9_]*)\b"
+        )
+        pat_java_method = re.compile(
+            r"^\s*(?:(?:public|private|protected|static|abstract|native|synchronized|strictfp)\s+)+[\w\[\]\<\>]+\s+([A-Za-z_][A-Za-z0-9_]*)\s*\("
+        )
+        for idx, line in enumerate(lines, 1):
+            m = pat_java_class.match(line) or pat_java_method.match(line)
+            if not m:
+                continue
+            name = m.group(1)
+            if name in seen_names:
+                continue
+            end_line = _count_code_braces(lines, idx, suffix) or idx
+            seen_names.add(name)
+            symbols.append((idx, end_line, name))
+        return symbols
+
+    if suffix == ".kt":
+        pat_kotlin_class = re.compile(
+            r"^\s*(?:(?:public|abstract|internal|open|final|sealed|val|var|data)\s+)?class\s+([A-Za-z_][A-Za-z0-9_]*)\b"
+        )
+        pat_kotlin_func = re.compile(
+            r"^\s*(?:(?:public|private|internal|protected|open|override|operator|infixed)\s+)?fun\s+([A-Za-z_][A-Za-z0-9_]*)\s*\("
+        )
+        for idx, line in enumerate(lines, 1):
+            m = pat_kotlin_class.match(line) or pat_kotlin_func.match(line)
+            if not m:
+                continue
+            name = m.group(1) or m.group(2)
             if name in seen_names:
                 continue
             end_line = _count_code_braces(lines, idx, suffix) or idx

@@ -305,6 +305,14 @@ def _find_regex_symbol_span(lines: list[str], symbol_name: str, suffix: str) -> 
             rf"^\s*(?:pub(?:\s*\([^)]*\))?\s+)?(?:export\s+)?(?:default\s+)?(?:async\s+)?(?:unsafe\s+)?(?:const\s+)?"
             rf"(?:function|class|interface|type|const|let|fn|func|struct|enum|trait|impl)\s+(?:\([^)]*\)\s*)?{esc}\b"
         ),
+        re.compile(
+            rf"^\s*(?:(?:public|private|protected|static|abstract|native|synchronized|strictfp)\s+)+"
+            rf"[\w\[\]\<\>]+\s+{esc}\s*\("
+        ),
+        re.compile(
+            rf"^\s*(?:(?:public|private|internal|protected|open|override)\s+)?fun\s+{esc}\s*\("
+        ),
+        re.compile(rf"^\s*(?:data\s+)?class\s+{esc}\b"),
     ]
     start_line = None
     for idx, line in enumerate(lines, 1):
