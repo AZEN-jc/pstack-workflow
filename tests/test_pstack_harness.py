@@ -842,6 +842,64 @@ Test pointer auto healing.
                 f"Expected pstack_hook.py in top pointers for pre-commit hook query, got: {hook_ptrs}",
             )
 
+    def test_java_kotlin_symbol_extraction(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp).resolve()
+            (ws / "src").mkdir()
+
+            (ws / "src" / "StateMachine.java").write_text(
+                "public class StateMachine {\n"
+                "  private String state;\n"
+                "  public StateMachine(String initial) {\n"
+                "    this.state = initial;\n"
+                "  }\n"
+                "  public String getState() {\n"
+                "    return state;\n"
+                "  }\n"
+                "  public void setState(String newState) {\n"
+                "    this.state = newState;\n"
+                "  }\n"
+                "  public boolean isTimeout() {\n"
+                "    return \"timeout\".equals(state);\n"
+                "  }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+
+            (ws / "src" / "TimeoutHandler.kt").write_text(
+                "package com.example\n"
+                "data class TimeoutState(val duration: Long, var timesTriggered: Int = 0)\n"
+                "fun handleTimeout(): Boolean {\n"
+                "  return true\n"
+                "}\n"
+                "abstract class TimeoutHandler {\n"
+                "  abstract fun onTimeout()\n"
+                "}\n",
+                encoding="utf-8",
+            )
+
+            pointers, allowed = auto_discover_pointers_and_scope(
+                "修复状态机超时恢复异常",
+                ws,
+            )
+
+            self.assertTrue(len(pointers) > 0, f"Expected Java/Kotlin pointers, got: {pointers}")
+            joined = "\n".join(pointers)
+            self.assertIn("src/StateMachine.java", joined)
+            self.assertIn("src/TimeoutHandler.kt", joined)
+            self.assertTrue(
+                any(name in joined for name in ("getState", "setState", "isTimeout")),
+                f"Expected Java method symbols in top pointers, got: {pointers}",
+            )
+            self.assertTrue(
+                any(name in joined for name in ("TimeoutState", "handleTimeout")),
+                f"Expected Kotlin symbols in top pointers, got: {pointers}",
+            )
+
+            for ptr in pointers:
+                res = verify_handoff.resolve_and_validate_pointer(ptr, ws)
+                self.assertTrue(res["valid"], f"Invalid discovered pointer {ptr}: {res}")
+
     def test_parallel_swarm_and_3way_git_merge(self) -> None:
         levels = topological_levels(
             {
