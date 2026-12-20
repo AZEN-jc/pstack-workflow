@@ -30,13 +30,72 @@ IGNORED_SYNC_PREFIXES = (".agents/worktrees/", ".git/", ".agents/handoffs/")
 SNAPSHOT_MANIFEST_REL = ".agents/.snapshot-manifest.json"
 
 
+def _normalize_rel_path(rel_path: str) -> str | None:
+    posix = rel_path.replace("\\", "/")
+    if not posix or posix.startswith("/"):
+        return None
+    parts: list[str] = []
+    for part in posix.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not parts:
+                return None
+            parts.pop()
+            continue
+        parts.append(part)
+    return "/".join(parts) or None
+
+
+def _normalize_pattern_segments(pattern: str) -> str | None:
+    posix = pattern.replace("\\", "/")
+    if not posix or posix.startswith("/"):
+        return None
+    parts: list[str] = []
+    for part in posix.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not parts or any(ch in p for p in parts for ch in "*?["):
+                return None
+            parts.pop()
+            continue
+        parts.append(part)
+    return "/".join(parts) or None
+
+
 def _matches_scope(rel_path: str, pattern: str) -> bool:
-    if fnmatch.fnmatch(rel_path, pattern):
+    norm_rel = _normalize_rel_path(rel_path)
+    norm_pat = _normalize_pattern_segments(pattern)
+    if norm_rel is None or norm_pat is None:
+        return False
+    if fnmatch.fnmatch(norm_rel, norm_pat):
         return True
-    clean_pat = pattern.rstrip("/*")
-    if clean_pat and (rel_path == clean_pat or rel_path.startswith(clean_pat + "/")):
+    pat_parts = norm_pat.split("/")
+    has_glob = any(ch in part for part in pat_parts for ch in "*?[")
+    prefix = ""
+    if not has_glob:
+        prefix = norm_pat
+    elif pat_parts[-1] in ("*", "**") and not any(ch in part for part in pat_parts[:-1] for ch in "*?["):
+        prefix = "/".join(pat_parts[:-1])
+    if prefix and (norm_rel == prefix or norm_rel.startswith(prefix + "/")):
         return True
     return False
+
+
+def _is_within(base: Path, target: Path) -> bool:
+    try:
+        target.resolve().relative_to(base.resolve())
+    except ValueError:
+        return False
+    return True
+
+
+def _escapes_root(root: Path, rel_path: str) -> bool:
+    norm_rel = _normalize_rel_path(rel_path)
+    if norm_rel is None:
+        return True
+    return not _is_within(root, root / norm_rel)
 
 
 def _clean_git_path(raw: str) -> str:
@@ -120,11 +179,14 @@ def merge_worktree_to_workspace(
 
             scoped_paths: list[str] = []
             for rel_p in sorted(changed_paths):
-                if not rel_p or rel_p == SNAPSHOT_MANIFEST_REL or rel_p.startswith(IGNORED_SYNC_PREFIXES):
+                norm_rel = _normalize_rel_path(rel_p)
+                if norm_rel is None or norm_rel == SNAPSHOT_MANIFEST_REL or norm_rel.startswith(IGNORED_SYNC_PREFIXES):
                     continue
-                if allowed_paths and not any(_matches_scope(rel_p, pat) for pat in allowed_paths):
+                if allowed_paths and not any(_matches_scope(norm_rel, pat) for pat in allowed_paths):
                     continue
-                scoped_paths.append(rel_p)
+                if _escapes_root(wt_resolved, norm_rel) or _escapes_root(ws_resolved, norm_rel):
+                    continue
+                scoped_paths.append(norm_rel)
 
             if not scoped_paths:
                 return []
@@ -193,11 +255,17 @@ def merge_worktree_to_workspace(
             rel_p = full_p.relative_to(wt_resolved).as_posix()
             if rel_p == SNAPSHOT_MANIFEST_REL or rel_p.startswith(IGNORED_SYNC_PREFIXES):
                 continue
-            if allowed_paths and not any(_matches_scope(rel_p, pat) for pat in allowed_paths):
+            if not _is_within(wt_resolved, full_p):
                 continue
             wt_files.add(rel_p)
+            if allowed_paths and not any(_matches_scope(rel_p, pat) for pat in allowed_paths):
+                continue
             dest_p = ws_resolved / rel_p
+            if not _is_within(ws_resolved, dest_p):
+                continue
             dest_p.parent.mkdir(parents=True, exist_ok=True)
+            if not _is_within(ws_resolved, dest_p):
+                continue
             if not dest_p.exists() or dest_p.read_bytes() != full_p.read_bytes():
                 shutil.copy2(full_p, dest_p)
                 merged_files.append(rel_p)
@@ -228,7 +296,7 @@ def merge_worktree_to_workspace(
         if allowed_paths and not any(_matches_scope(rel_del, pat) for pat in allowed_paths):
             continue
         target_del = ws_resolved / rel_del
-        if target_del.is_file():
+        if target_del.is_file() and _is_within(ws_resolved, target_del):
             target_del.unlink()
             merged_files.append(rel_del)
 
@@ -358,11 +426,18 @@ class WorktreeSandbox:
                     pass
 
         for raw_target in sorted(changed_files):
-            if raw_target == SNAPSHOT_MANIFEST_REL or raw_target.startswith(IGNORED_SYNC_PREFIXES):
-                continue
-            matched = any(_matches_scope(raw_target, p) for p in allowed_paths)
-            if not matched:
+            norm_rel = _normalize_rel_path(raw_target)
+            if norm_rel is None:
                 violations.append(raw_target)
+                continue
+            if norm_rel == SNAPSHOT_MANIFEST_REL or norm_rel.startswith(IGNORED_SYNC_PREFIXES):
+                continue
+            if _escapes_root(self.path, norm_rel):
+                violations.append(norm_rel)
+                continue
+            matched = any(_matches_scope(norm_rel, p) for p in allowed_paths)
+            if not matched:
+                violations.append(norm_rel)
 
         return violations
 

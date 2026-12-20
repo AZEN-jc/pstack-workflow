@@ -650,6 +650,258 @@ Test pointer auto healing.
             sandbox.cleanup()
             self.assertFalse(worktree_dir.exists())
 
+    def test_path_traversal_and_absolute_paths_rejected_deterministically(self) -> None:
+        from pstack_scheduler import _matches_scope
+
+        rejected = [
+            ("../outside.py", "src/*"),
+            ("src/../outside.py", "src/*"),
+            ("src/../../etc/passwd", "src/*"),
+            ("..\\outside.py", "src/*"),
+            ("/etc/passwd", "src/*"),
+            ("/tmp/repo/src/app.py", "src/*"),
+            ("src/app.py", "../*"),
+            ("src/app.txt", "src/*.py"),
+            ("", "src/*"),
+        ]
+        allowed = [
+            ("src/app.py", "src/*"),
+            ("src/deep/app.py", "src/*"),
+            ("src/sub/../app.py", "src/*"),
+            ("./src/app.py", "src/*"),
+            ("src", "src/*"),
+            ("src/app.py", "src/*.py"),
+        ]
+        for rel_path, pattern in rejected:
+            with self.subTest(rel_path=rel_path, pattern=pattern):
+                for _ in range(2):
+                    self.assertFalse(_matches_scope(rel_path, pattern))
+                    self.assertFalse(verify_handoff._matches_scope(rel_path, pattern))
+        for rel_path, pattern in allowed:
+            with self.subTest(rel_path=rel_path, pattern=pattern):
+                self.assertTrue(_matches_scope(rel_path, pattern))
+                self.assertTrue(verify_handoff._matches_scope(rel_path, pattern))
+
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            outside = base / "outside"
+            outside.mkdir()
+            secret = outside / "secret.txt"
+            secret.write_text("SECRET\n", encoding="utf-8")
+            ws = base / "ws"
+            ws.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=ws, check=True)
+            subprocess.run(["git", "config", "user.name", "Tester"], cwd=ws, check=True)
+            subprocess.run(["git", "config", "user.email", "tester@example.com"], cwd=ws, check=True)
+            (ws / "src").mkdir()
+            (ws / "src" / "app.py").write_text("x = 1\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=ws, check=True)
+            subprocess.run(["git", "commit", "-qm", "init"], cwd=ws, check=True)
+
+            (ws / "src" / "escape_link").symlink_to(secret)
+            (ws / "outside_file.txt").write_text("leak\n", encoding="utf-8")
+            brief = ws / "brief.md"
+            brief.write_text(
+                '---\ntask_id: "traversal-test"\nallowed_paths:\n  - "src/*"\n---\nbody\n',
+                encoding="utf-8",
+            )
+            errs_first = verify_handoff.verify_allowed_paths(brief, ws)
+            errs_second = verify_handoff.verify_allowed_paths(brief, ws)
+            self.assertEqual(errs_first, errs_second)
+            joined = "\n".join(errs_first)
+            self.assertIn("src/escape_link", joined)
+            self.assertIn("outside_file.txt", joined)
+            self.assertTrue(all("[Scope Violation]" in err for err in errs_first))
+
+    def test_symlink_escape_rejected_by_scope_guard_and_merge(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            outside = base / "outside"
+            outside.mkdir()
+            secret = outside / "secret.txt"
+            secret.write_text("SECRET\n", encoding="utf-8")
+
+            repo = base / "repo"
+            repo.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.name", "Tester"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.email", "tester@example.com"], cwd=repo, check=True)
+            (repo / "src").mkdir()
+            (repo / "src" / "app.py").write_text("x = 1\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-qm", "init"], cwd=repo, check=True)
+
+            sandbox = WorktreeSandbox("symlink-git", repo)
+            wt = sandbox.create()
+            try:
+                (wt / "src" / "escape_link").symlink_to(secret)
+                (wt / "src" / "app.py").write_text("x = 2\n", encoding="utf-8")
+                self.assertEqual(sandbox.check_scope(["src/*"]), ["src/escape_link"])
+                merged = merge_worktree_to_workspace(wt, repo, ["src/*"], base_commit=sandbox.base_commit)
+                self.assertEqual(merged, ["src/app.py"])
+                self.assertFalse((repo / "src" / "escape_link").exists())
+                self.assertFalse((repo / "src" / "escape_link").is_symlink())
+                self.assertEqual((repo / "src" / "app.py").read_text(encoding="utf-8"), "x = 2\n")
+                self.assertEqual(secret.read_text(encoding="utf-8"), "SECRET\n")
+
+                (wt / "src" / "app.py").write_text("x = 1\n", encoding="utf-8")
+                (wt / "src" / "evil").mkdir()
+                (wt / "src" / "evil" / "pwned.py").write_text("PWNED\n", encoding="utf-8")
+                (repo / "src" / "evil").symlink_to(outside, target_is_directory=True)
+                merged_dest = merge_worktree_to_workspace(wt, repo, ["src/*"], base_commit=sandbox.base_commit)
+                self.assertEqual(merged_dest, [])
+                self.assertFalse((outside / "pwned.py").exists())
+            finally:
+                sandbox.cleanup()
+
+            ws = base / "ws-nongit"
+            ws.mkdir()
+            (ws / "src").mkdir()
+            (ws / "src" / "keep.py").write_text("KEEP = 1\n", encoding="utf-8")
+            sb_ng = WorktreeSandbox("symlink-nongit", ws)
+            wt_ng = sb_ng.create()
+            try:
+                (wt_ng / "src" / "escape_link").symlink_to(secret)
+                (wt_ng / "src" / "keep.py").write_text("KEEP = 2\n", encoding="utf-8")
+                self.assertEqual(sb_ng.check_scope(["src/*"]), ["src/escape_link"])
+                merged_ng = merge_worktree_to_workspace(wt_ng, ws, ["src/*"])
+                self.assertEqual(merged_ng, ["src/keep.py"])
+                self.assertFalse((ws / "src" / "escape_link").exists())
+                self.assertFalse((ws / "src" / "escape_link").is_symlink())
+                self.assertEqual((ws / "src" / "keep.py").read_text(encoding="utf-8"), "KEEP = 2\n")
+            finally:
+                sb_ng.cleanup()
+
+            (ws / "src" / "evil").symlink_to(outside, target_is_directory=True)
+            manual_wt = base / "manual-wt"
+            (manual_wt / "src" / "evil").mkdir(parents=True)
+            (manual_wt / "src" / "evil" / "pwned.py").write_text("PWNED\n", encoding="utf-8")
+            (manual_wt / "src" / "keep.py").write_text("KEEP = 2\n", encoding="utf-8")
+            merged_manual = merge_worktree_to_workspace(manual_wt, ws, ["src/*"])
+            self.assertEqual(merged_manual, [])
+            self.assertFalse((outside / "pwned.py").exists())
+            self.assertEqual(secret.read_text(encoding="utf-8"), "SECRET\n")
+
+    def test_crashed_worker_leaves_main_worktree_unchanged_after_rollback(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            repo = base / "repo"
+            repo.mkdir()
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.name", "Tester"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.email", "tester@example.com"], cwd=repo, check=True)
+            ensure_workspace_skeleton(repo)
+            (repo / "src").mkdir()
+            (repo / "src" / "app.py").write_text("x = 1\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-qm", "init"], cwd=repo, check=True)
+            baseline = (repo / "src" / "app.py").read_bytes()
+
+            crash_spec = {
+                "version": "3.1",
+                "task_id": "crash-rollback-test",
+                "nodes": {
+                    "crash-node": {
+                        "id": "crash-node",
+                        "name": "crasher",
+                        "role": "builder",
+                        "tier": "fast_tier",
+                        "model": "fast",
+                        "allowed_paths": ["src/*"],
+                        "depends_on": [],
+                        "cmd": (
+                            "python3 -c 'from pathlib import Path; "
+                            "Path(\"src/app.py\").write_text(\"CORRUPT\\n\"); "
+                            "Path(\"src/new.py\").write_text(\"NEW\\n\")' && exit 3"
+                        ),
+                    }
+                },
+            }
+            spec_path = base / "crash-spec.json"
+            spec_path.write_text(json.dumps(crash_spec), encoding="utf-8")
+            with redirect_stdout(io.StringIO()):
+                rc_crash = execute_swarm(repo, spec_path=spec_path, dry_run=False)
+            self.assertEqual(rc_crash, 1)
+            self.assertEqual((repo / "src" / "app.py").read_bytes(), baseline)
+            self.assertFalse((repo / "src" / "new.py").exists())
+            status_lines = subprocess.run(
+                ["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True, check=True
+            ).stdout.splitlines()
+            self.assertFalse(any("src/" in line for line in status_lines), status_lines)
+            crash_state = load_dag_state(repo)
+            self.assertEqual(crash_state["nodes"]["crash-node"]["status"], "FAILED")
+
+            leak_spec = {
+                "version": "3.1",
+                "task_id": "leak-rollback-test",
+                "nodes": {
+                    "leak-node": {
+                        "id": "leak-node",
+                        "name": "leaker",
+                        "role": "builder",
+                        "tier": "fast_tier",
+                        "model": "fast",
+                        "allowed_paths": ["src/*"],
+                        "depends_on": [],
+                        "cmd": (
+                            "python3 -c 'from pathlib import Path; "
+                            "Path(\"src/ok.py\").write_text(\"OK = 1\\n\"); "
+                            "Path(\"leak.txt\").write_text(\"LEAK\\n\")'"
+                        ),
+                    }
+                },
+            }
+            leak_path = base / "leak-spec.json"
+            leak_path.write_text(json.dumps(leak_spec), encoding="utf-8")
+            with redirect_stdout(io.StringIO()):
+                rc_leak = execute_swarm(repo, spec_path=leak_path, dry_run=False)
+            self.assertEqual(rc_leak, 1)
+            self.assertEqual((repo / "src" / "app.py").read_bytes(), baseline)
+            self.assertFalse((repo / "src" / "ok.py").exists())
+            self.assertFalse((repo / "leak.txt").exists())
+            leak_state = load_dag_state(repo)
+            self.assertEqual(leak_state["nodes"]["leak-node"]["status"], "FAILED")
+            self.assertIn("Scope Violation", leak_state["nodes"]["leak-node"]["error"])
+
+    def test_three_way_merge_conflict_rollback_leaves_main_worktree_unchanged(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = Path(tmp).resolve()
+            subprocess.run(["git", "init", "-q"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.name", "Tester"], cwd=repo, check=True)
+            subprocess.run(["git", "config", "user.email", "tester@example.com"], cwd=repo, check=True)
+            (repo / "src").mkdir()
+            (repo / "src" / "shared.py").write_text("VALUE = 0\n", encoding="utf-8")
+            subprocess.run(["git", "add", "."], cwd=repo, check=True)
+            subprocess.run(["git", "commit", "-qm", "init"], cwd=repo, check=True)
+
+            sb1 = WorktreeSandbox("rollback-1", repo)
+            sb2 = WorktreeSandbox("rollback-2", repo)
+            wt1 = sb1.create()
+            wt2 = sb2.create()
+            try:
+                (wt1 / "src" / "shared.py").write_text("VALUE = 1\n", encoding="utf-8")
+                merged_first = merge_worktree_to_workspace(wt1, repo, ["src/*"], base_commit=sb1.base_commit)
+                self.assertEqual(merged_first, ["src/shared.py"])
+                before = (repo / "src" / "shared.py").read_bytes()
+
+                (wt2 / "src" / "shared.py").write_text("VALUE = 2\n", encoding="utf-8")
+                (wt2 / "src" / "only_b.py").write_text("B = 2\n", encoding="utf-8")
+                with self.assertRaises(RuntimeError) as ctx:
+                    merge_worktree_to_workspace(wt2, repo, ["src/*"], base_commit=sb2.base_commit)
+                self.assertIn("[Merge Conflict]", str(ctx.exception))
+                self.assertEqual((repo / "src" / "shared.py").read_bytes(), before)
+                self.assertFalse((repo / "src" / "only_b.py").exists())
+                self.assertNotIn("<<<<<<<", (repo / "src" / "shared.py").read_text(encoding="utf-8"))
+                status_out = subprocess.run(
+                    ["git", "status", "--porcelain"], cwd=repo, capture_output=True, text=True, check=True
+                ).stdout
+                self.assertNotIn("UU ", status_out)
+                self.assertNotIn("AA ", status_out)
+                self.assertNotIn("DU ", status_out)
+            finally:
+                sb1.cleanup()
+                sb2.cleanup()
+
     def test_scheduler_swarm_and_resume_execution(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             repo = Path(tmp).resolve()

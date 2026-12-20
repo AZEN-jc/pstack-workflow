@@ -67,11 +67,55 @@ def parse_simple_frontmatter(text: str) -> tuple[dict, str]:
     return meta, body
 
 
+def _normalize_rel_path(rel_path: str) -> str | None:
+    posix = rel_path.replace("\\", "/")
+    if not posix or posix.startswith("/"):
+        return None
+    parts: list[str] = []
+    for part in posix.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not parts:
+                return None
+            parts.pop()
+            continue
+        parts.append(part)
+    return "/".join(parts) or None
+
+
+def _normalize_pattern_segments(pattern: str) -> str | None:
+    posix = pattern.replace("\\", "/")
+    if not posix or posix.startswith("/"):
+        return None
+    parts: list[str] = []
+    for part in posix.split("/"):
+        if part in ("", "."):
+            continue
+        if part == "..":
+            if not parts or any(ch in p for p in parts for ch in "*?["):
+                return None
+            parts.pop()
+            continue
+        parts.append(part)
+    return "/".join(parts) or None
+
+
 def _matches_scope(rel_path: str, pattern: str) -> bool:
-    if fnmatch.fnmatch(rel_path, pattern):
+    norm_rel = _normalize_rel_path(rel_path)
+    norm_pat = _normalize_pattern_segments(pattern)
+    if norm_rel is None or norm_pat is None:
+        return False
+    if fnmatch.fnmatch(norm_rel, norm_pat):
         return True
-    clean_pat = pattern.rstrip("/*")
-    if clean_pat and (rel_path == clean_pat or rel_path.startswith(clean_pat + "/")):
+    pat_parts = norm_pat.split("/")
+    has_glob = any(ch in part for part in pat_parts for ch in "*?[")
+    prefix = ""
+    if not has_glob:
+        prefix = norm_pat
+    elif pat_parts[-1] in ("*", "**") and not any(ch in part for part in pat_parts[:-1] for ch in "*?["):
+        prefix = "/".join(pat_parts[:-1])
+    if prefix and (norm_rel == prefix or norm_rel.startswith(prefix + "/")):
         return True
     return False
 
@@ -125,12 +169,24 @@ def verify_allowed_paths(brief_path: Path, workspace_root: Path) -> list[str]:
         ".agents/handoffs/",
         ".git/",
     )
+    ws_resolved = workspace_root.resolve()
     for raw_target in sorted(changed_files):
-        if any(raw_target.startswith(ign) for ign in ignored_prefixes):
+        norm_rel = _normalize_rel_path(raw_target)
+        if norm_rel is None:
+            errors.append(
+                f"[Scope Violation]: 文件 `{raw_target}` 超出 allowed_paths 白名单范围 {allowed}"
+            )
+            continue
+        if any(norm_rel.startswith(ign) for ign in ignored_prefixes):
             continue
 
-        matched = any(_matches_scope(raw_target, pat) for pat in allowed)
-        if not matched:
+        try:
+            (ws_resolved / norm_rel).resolve().relative_to(ws_resolved)
+            escapes = False
+        except ValueError:
+            escapes = True
+        matched = any(_matches_scope(norm_rel, pat) for pat in allowed)
+        if escapes or not matched:
             errors.append(
                 f"[Scope Violation]: 文件 `{raw_target}` 超出 allowed_paths 白名单范围 {allowed}"
             )
