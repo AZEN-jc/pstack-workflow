@@ -26,6 +26,18 @@
   <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Tests-31_Unit_Tests_%2B_ABCD_Bench-E11D48?style=flat-square" alt="Benchmark" /></a>
 </p>
 
+## Terminal Demo
+
+<p align="center">
+  <a href="./docs/demo.cast">
+    <img src="./docs/demo.svg" alt="Pstack terminal demo" width="800" />
+  </a>
+</p>
+
+> Terminal demo under 60 seconds [Offline-Measured].
+> Recording runs `pstack route`, `pstack swarm --dry-run`, and `pstack verify all` on a clean clone [Measured].
+> Play it with `asciinema play docs/demo.cast` or re-record with `./scripts/record-demo.sh` [Measured].
+
 > Client-agnostic task router, parallel Git worktree scheduler, and 4-gate verification engine for coding agents [Offline-Measured].
 > Left unconstrained, coding agents hallucinate imports and overwrite concurrent work across shared branches.
 > They paste unvetted diffs across broken paths before exhausting context windows.
@@ -276,5 +288,6 @@ See [UPGRADE_V2.md](./UPGRADE_V2.md) for full v3.0 and v3.1 kernel hardening spe
     ├── verify-handoff.py            # Subagent handoff bounds and AST #symbol auto-heal validator
     ├── log-decision.py              # Ledger logging tool for decision.tsv
     ├── ag-spawn.sh                  # Resilient cross-CLI launcher with timeout, quarantine, and --max-rework
+    ├── record-demo.sh               # Records docs/demo.cast and docs/demo.svg from a clean clone
     └── bootstrap-repo.sh            # Global 8-host installer and project injector
 ```
