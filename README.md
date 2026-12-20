@@ -162,6 +162,21 @@ pstack onboard --detect
 pstack onboard --to-thread --commits 3 --playbook tech-thread
 ```
 
+### Windows / PowerShell compatibility
+
+The installed `pstack` and `pstack-mcp` entry points are a Python shim in `pstack_pkg/cli.py`. On Windows it dispatches pure-Python subcommands (`path`, `route`, `run`, `auto`, `swarm`, `arena`, `resume`, `tree`, `hook`, `mcp`, `verify`, `correct`, `pause`, `pickup`, `onboard`, `export`, `update`, `check-update`, `log`, `ban`, `bench`, `test`) directly with the current Python interpreter, so bash is not required for them in PowerShell. The bash-only subcommands (`init`, `status`, `spawn`) need Git Bash (Git for Windows) or WSL; without bash they print a short message and exit 127 instead of a Python traceback.
+
+```powershell
+py -m pip install -e .
+pstack route "fix login timeout"
+pstack verify all
+pstack-mcp --self-test
+python scripts\pstack-mcp.py --self-test
+$env:PSTACK_HOME="C:\path\to\pstack-workflow"
+```
+
+The `python3` name may not exist on Windows, so direct script runs use `python` or `py`. The installed entry points use `sys.executable` and do not depend on that name.
+
 ---
 
 ## 5. Unified CLI, 4-Gate Verification & Zero-Token Toolchain
