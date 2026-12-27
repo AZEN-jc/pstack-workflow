@@ -38,7 +38,7 @@
 
 > **TL;DR for Humans**  
 > Conventional multi-agent setups act like newcomers chatting in a shared folder. They paste hundreds of code lines, collide on files, and declare broken builds tested.  
-> Pstack v3.1 turns agent workflows into an execution and verification engine. Give a one-line goal and the router extracts ranked AST pointers across 7 languages. Workers run in parallel Git worktrees under strict path locks, auto-rework gate failures, and merge via 3-way Git patches.
+> Pstack v3.1 turns agent workflows into an execution and verification engine. Give a one-line goal and the router extracts ranked AST pointers across 9 languages. Workers run in parallel Git worktrees under strict path locks, auto-rework gate failures, and merge via 3-way Git patches.
 
 AI coding failures stem from poor discipline, not weak models.
 Initial handoff payload compresses by 93.5% [Offline-Measured].
@@ -46,7 +46,7 @@ Multi-turn session token delta depends on conversation depth [Sim-Verified].
 
 | Failure Mode | Conventional Agent Setup | Pstack v3.1 Deterministic Engine | Measured Payoff [Offline-Measured] |
 | :--- | :--- | :--- | :--- |
-| **Manual Prompt & File Hunting** | Users memorize commands and manually hunt file paths for prompts. | **Bilingual Repo-Map Router (`pstack route/run`)**. Extracts CJK/English terms and ranks symbols across `.py/.ts/.js/.go/.rs/.sh` + `models.json` role routing. | 0-token routing in <50ms |
+| **Manual Prompt & File Hunting** | Users memorize commands and manually hunt file paths for prompts. | **Bilingual Repo-Map Router (`pstack route/run`)**. Extracts CJK/English terms and ranks symbols across `.py/.ts/.tsx/.js/.go/.rs/.sh/.java/.kt` + `models.json` role routing. | 0-token routing in <50ms |
 | **Parallel File Collisions** | Multiple agents edit the same directory and overwrite each other. | **True Parallel Worktree Swarm & Arena (`pstack swarm/arena`)**. Concurrent wave execution in isolated Git worktrees, `allowed_paths` lock, and `git apply --3way` merge. | Zero cross-agent file corruption |
 | **Single-Shot Gate Failure** | Agent fails a lint or test check and stops for human cleanup. | **Bounded Auto-Rework Loop (`--max-rework 2`) & Crash Quarantine**. Injects gate failure digest into brief and spawns a fresh stateless retry; isolates crash diffs as `.patch`. | Autonomous self-healing retries |
 | **Conversational & Code Bloat** | Excessive filler and massive diffs with drifted line ranges. | **Tier 0 Core (≤48 lines) + AST Symbol Auto-Heal (`file:start-end#symbol`)**. Auto-relocates drifted line ranges via `--fix` and caps inline blocks at 15 lines. | Handoff payload cut by 93.5% |
@@ -66,7 +66,7 @@ Running pstack needs no manual playbook copying. Decoupled templates ensure zero
            +-----------------------------------------------------------------+
            | 1. Bilingual Repo-Map Router (pstack_router.py + models.json)   |
            |    - Intent & Complexity -> fast_tier (Flash) / deep_tier (Pro) |
-           |    - Multi-lang AST/Regex symbol ranking (.py/.ts/.go/.rs/.sh)  |
+           |    - AST/Regex symbols: .py/.ts/.tsx/.js/.go/.rs/.sh/.java/.kt  |
            +-----------------------------------------------------------------+
                                             |
                                             v

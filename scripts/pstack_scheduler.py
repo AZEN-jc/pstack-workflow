@@ -523,7 +523,7 @@ def _verify_worktree_node(wt_path: Path, node: dict, node_env: dict[str, str]) -
                     continue
                 rel = _clean_git_path(ln[3:])
                 cand = wt_path / rel
-                if cand.is_file() and cand.suffix in {".py", ".sh", ".js", ".ts", ".tsx", ".go", ".rs"}:
+                if cand.is_file() and cand.suffix in {".py", ".sh", ".js", ".ts", ".tsx", ".go", ".rs", ".java", ".kt"}:
                     code_targets.append(str(cand))
         if code_targets:
             slop_proc = subprocess.run(

@@ -97,7 +97,7 @@ gh issue create --label "good first issue,testing"   --title "Expand edge-case t
 **Body**:
 > I built **pstack-workflow** (`https://github.com/AZEN-jc/pstack-workflow`, MIT, Python stdlib only) to solve two recurring failure modes when running coding agents (Codex, Claude Code, OpenCode, Cursor, Pi) on real repos:
 >
-> 1. **Context bloat & wrong-file edits**: Instead of burning tokens letting an agent grep blindly, `pstack route` builds a 0-token bilingual (CJK/English) AST/regex Repo-Map across 7 languages and hands off ranked `#symbol` pointers.
+> 1. **Context bloat & wrong-file edits**: Instead of burning tokens letting an agent grep blindly, `pstack route` builds a 0-token bilingual (CJK/English) AST/regex Repo-Map across 9 languages and hands off ranked `#symbol` pointers.
 > 2. **Parallel agent collisions & unverified slop**: `pstack swarm` and `pstack arena` run concurrent or competing tasks inside ephemeral Git worktrees (`.agents/worktrees/<node_id>`) with `allowed_paths` scope locks, crash patch rollback, and `git apply --3way` merges.
 >
 > Before anything can merge (enforced physically via `pstack hook` pre-commit), `pstack verify` runs 4 deterministic gates:

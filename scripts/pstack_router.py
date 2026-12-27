@@ -263,7 +263,7 @@ BILINGUAL_LEXICON: dict[str, tuple[str, ...]] = {
     "越权": ("scope", "allowed", "violation"),
 }
 
-SUPPORTED_CODE_EXTENSIONS = (".py", ".ts", ".tsx", ".js", ".go", ".rs", ".sh")
+SUPPORTED_CODE_EXTENSIONS = (".py", ".ts", ".tsx", ".js", ".go", ".rs", ".sh", ".java", ".kt")
 REPOMAP_SKIP_DIRS = {
     ".git", "__pycache__", ".venv", "venv", "node_modules", "dist", "build", ".agents",
 }
@@ -340,19 +340,28 @@ def _is_rust_char_literal(line: str, idx: int) -> bool:
     return nxt != "'" and line[idx + 2] == "'"
 
 
-def _count_code_braces(lines: list[str], start_line: int, suffix: str) -> int | None:
-    brace_depth = 0
-    saw_open_brace = False
+def _iter_code_chars(lines: list[str], start_idx: int, end_idx: int, suffix: str, start_col: int = 0):
     in_block_comment = False
+    in_triple_quote = False
+    triple_quoted = suffix in (".java", ".kt")
     quote_char: str | None = None
 
-    for idx in range(start_line, len(lines) + 1):
+    for idx in range(start_idx, end_idx + 1):
         line = lines[idx - 1]
-        i = 0
+        i = start_col if idx == start_idx else 0
         n = len(line)
         while i < n:
             ch = line[i]
             nxt = line[i + 1] if i + 1 < n else ""
+
+            if in_triple_quote:
+                close = line.find('"""', i)
+                if close == -1:
+                    i = n
+                    continue
+                in_triple_quote = False
+                i = close + 3
+                continue
 
             if in_block_comment:
                 if ch == "*" and nxt == "/":
@@ -380,25 +389,146 @@ def _count_code_braces(lines: list[str], start_line: int, suffix: str) -> int | 
             if suffix == ".sh" and ch == "#" and (i == 0 or line[i - 1].isspace()):
                 break
 
+            if triple_quoted and ch == '"' and line[i:i + 3] == '"""':
+                yield idx, i, '"'
+                close = line.find('"""', i + 3)
+                if close == -1:
+                    in_triple_quote = True
+                    break
+                i = close + 3
+                continue
+
             if ch == "'" and suffix == ".rs" and not _is_rust_char_literal(line, i):
                 i += 1
                 continue
 
             if ch in ("'", '"', "`"):
+                yield idx, i, ch
                 quote_char = ch
                 i += 1
                 continue
 
-            if ch == "{":
-                saw_open_brace = True
-                brace_depth += 1
-            elif ch == "}":
-                brace_depth -= 1
-                if saw_open_brace and brace_depth <= 0:
-                    return idx
+            yield idx, i, ch
             i += 1
 
+        if not in_triple_quote and not in_block_comment and quote_char is None:
+            yield idx, -1, ""
+
+
+def _count_code_braces(lines: list[str], start_line: int, suffix: str, start_col: int = 0) -> int | None:
+    brace_depth = 0
+    saw_open_brace = False
+    for idx, _col, ch in _iter_code_chars(lines, start_line, len(lines), suffix, start_col):
+        if ch == "{":
+            saw_open_brace = True
+            brace_depth += 1
+        elif ch == "}":
+            brace_depth -= 1
+            if saw_open_brace and brace_depth <= 0:
+                return idx
     return None
+
+
+JAVA_TYPE_DECL_RE = re.compile(
+    r"^\s*(?:@(?!interface\b)[A-Za-z_][\w.]*(?:\([^)]*\))?\s+)*"
+    r"(?:(?:public|protected|private|abstract|final|static|sealed|non-sealed|strictfp)\s+)*"
+    r"(?:@interface|class|interface|enum|record)\s+([A-Za-z_$][A-Za-z0-9_$]*)\b"
+)
+JAVA_METHOD_DECL_RE = re.compile(
+    r"^\s*(?:@(?!interface\b)[A-Za-z_][\w.]*(?:\([^)]*\))?\s+)*"
+    r"(?:(?:public|protected|private|static|final|abstract|synchronized|native|default|strictfp)\s+)*"
+    r"(?:<[^<>]*(?:<[^<>]*>[^<>]*)*>\s+)?"
+    r"(?P<ret>[A-Za-z_$][A-Za-z0-9_$<>\[\],.? ]*?)\s+(?P<name>[A-Za-z_$][A-Za-z0-9_$]*)\s*\("
+)
+KT_TYPE_DECL_RE = re.compile(
+    r"^\s*(?:@(?!interface\b)[A-Za-z_][\w.]*(?:\([^)]*\))?\s+)*"
+    r"(?:(?:public|private|protected|internal|open|final|abstract|sealed|data|inner|enum|annotation|value|inline|fun|expect|actual|external|companion)\s+)*"
+    r"(?:class|interface|object)\s+([A-Za-z_][A-Za-z0-9_]*)\b"
+)
+KT_FUN_DECL_RE = re.compile(
+    r"^\s*(?:@[A-Za-z_][\w.]*(?:\([^)]*\))?\s+)*"
+    r"(?:(?:public|private|protected|internal|open|final|abstract|override|suspend|inline|operator|infix|tailrec|external|expect|actual|const|lateinit|vararg|noinline|crossinline)\s+)*"
+    r"fun\s+(?:<[^<>]*(?:<[^<>]*>[^<>]*)*>\s+)?"
+    r"(?:[A-Za-z_][\w.<>?, ]*\.)?([A-Za-z_][A-Za-z0-9_]*)\s*\("
+)
+STATEMENT_KEYWORDS = {
+    "if", "for", "while", "switch", "catch", "return", "new", "throw",
+    "else", "do", "try", "assert", "case", "yield",
+}
+
+
+def _expression_end_line(lines: list[str], line_idx: int, start_col: int, suffix: str) -> int:
+    depth = 0
+    has_token = False
+    limit = min(len(lines), line_idx + 40)
+
+    for idx, _col, ch in _iter_code_chars(lines, line_idx, limit, suffix, start_col):
+        if ch == "":
+            if has_token and depth <= 0:
+                return idx
+            continue
+        if ch in ("'", '"', "`"):
+            has_token = True
+            continue
+        if not ch.isspace():
+            has_token = True
+        if ch in "({[":
+            depth += 1
+        elif ch in ")}]":
+            depth -= 1
+
+    return line_idx
+
+
+def _type_decl_end(lines: list[str], start_idx: int, suffix: str) -> int:
+    paren_depth = 0
+    limit = min(len(lines), start_idx + 20)
+
+    for idx, col, ch in _iter_code_chars(lines, start_idx, limit, suffix):
+        if ch == "":
+            if paren_depth == 0:
+                next_line = lines[idx].strip() if idx < len(lines) else ""
+                if not next_line.startswith(("{", ":", "where ")):
+                    return start_idx
+            continue
+        if ch == "(":
+            paren_depth += 1
+        elif ch == ")":
+            paren_depth = max(0, paren_depth - 1)
+        elif ch == "{" and paren_depth == 0:
+            return _count_code_braces(lines, idx, suffix, col) or idx
+
+    return start_idx
+
+
+def _find_declaration_end(lines: list[str], start_idx: int, suffix: str) -> int:
+    paren_depth = 0
+    saw_paren = False
+    limit = min(len(lines), start_idx + 40)
+
+    for idx, col, ch in _iter_code_chars(lines, start_idx, limit, suffix):
+        if ch == "":
+            if saw_paren and paren_depth == 0:
+                stripped = lines[idx - 1].strip()
+                if not stripped.endswith((")", ",", ":", "where", "throws", "<", ">")):
+                    next_line = lines[idx].strip() if idx < len(lines) else ""
+                    if not next_line.startswith(("{", "=", "throws ", "where ", ".", "?:")):
+                        return start_idx
+            continue
+        if ch == "(":
+            saw_paren = True
+            paren_depth += 1
+        elif ch == ")":
+            paren_depth = max(0, paren_depth - 1)
+        elif saw_paren and paren_depth == 0:
+            if ch == "{":
+                return _count_code_braces(lines, idx, suffix, col) or idx
+            if ch == ";":
+                return idx
+            if ch == "=" and suffix == ".kt":
+                return _expression_end_line(lines, idx, col + 1, suffix)
+
+    return start_idx
 
 
 def _extract_multilang_symbols(file_path: Path, content: str) -> list[tuple[int, int, str]]:
@@ -472,6 +602,54 @@ def _extract_multilang_symbols(file_path: Path, content: str) -> list[tuple[int,
             end_line = _count_code_braces(lines, idx, suffix) or idx
             seen_names.add(name)
             symbols.append((idx, end_line, name))
+        return symbols
+
+    if suffix == ".java":
+        for idx, line in enumerate(lines, 1):
+            m = JAVA_TYPE_DECL_RE.match(line)
+            if not m:
+                continue
+            name = m.group(1)
+            if name in seen_names:
+                continue
+            end_line = _type_decl_end(lines, idx, suffix)
+            seen_names.add(name)
+            symbols.append((idx, end_line, name))
+        for idx, line in enumerate(lines, 1):
+            m = JAVA_METHOD_DECL_RE.match(line)
+            if not m:
+                continue
+            name = m.group("name")
+            if name in seen_names or line.split()[0] in STATEMENT_KEYWORDS:
+                continue
+            end_line = _find_declaration_end(lines, idx, suffix)
+            seen_names.add(name)
+            symbols.append((idx, end_line, name))
+        symbols.sort(key=lambda item: item[0])
+        return symbols
+
+    if suffix == ".kt":
+        for idx, line in enumerate(lines, 1):
+            m = KT_TYPE_DECL_RE.match(line)
+            if not m:
+                continue
+            name = m.group(1)
+            if name in seen_names:
+                continue
+            end_line = _type_decl_end(lines, idx, suffix)
+            seen_names.add(name)
+            symbols.append((idx, end_line, name))
+        for idx, line in enumerate(lines, 1):
+            m = KT_FUN_DECL_RE.match(line)
+            if not m:
+                continue
+            name = m.group(1)
+            if name in seen_names:
+                continue
+            end_line = _find_declaration_end(lines, idx, suffix)
+            seen_names.add(name)
+            symbols.append((idx, end_line, name))
+        symbols.sort(key=lambda item: item[0])
         return symbols
 
     return symbols
