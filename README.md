@@ -164,7 +164,14 @@ pstack onboard --to-thread --commits 3 --playbook tech-thread
 
 ### Windows / PowerShell compatibility
 
-The installed `pstack` and `pstack-mcp` entry points are a Python shim in `pstack_pkg/cli.py`. On Windows it dispatches pure-Python subcommands (`path`, `route`, `run`, `auto`, `swarm`, `arena`, `resume`, `tree`, `hook`, `mcp`, `verify`, `correct`, `pause`, `pickup`, `onboard`, `export`, `update`, `check-update`, `log`, `ban`, `bench`, `test`) directly with the current Python interpreter, so bash is not required for them in PowerShell. The bash-only subcommands (`init`, `status`, `spawn`) need Git Bash (Git for Windows) or WSL; without bash they print a short message and exit 127 instead of a Python traceback.
+The installed entry points are a Python shim. It lives in `pstack_pkg/cli.py`.
+
+On Windows, pure-Python subcommands run directly. They use the current Python interpreter. Bash is not required for them in PowerShell.
+
+Pure-Python subcommands are `path`, `route`, `run`, `auto`, `swarm`, `arena`, `resume`, `tree`, `hook`, `mcp`, `verify`, `correct`, `pause`, `pickup`, `onboard`,
+`export`, `update`, `check-update`, `log`, `ban`, `bench`, `test`
+
+Bash-only subcommands are `init`, `status`, `spawn`. They need Git Bash or WSL. Without bash, they print a short message. They exit 127. No Python traceback.
 
 ```powershell
 py -m pip install -e .
