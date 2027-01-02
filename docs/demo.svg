@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="872" height="1058" viewBox="0 0 872 1058" font-family="monospace" font-size="14"><rect width="872" height="1058" rx="8" fill="#0d1117"/><g fill="#e6edf3"><text x="16" y="30">$ ./scripts/pstack route "fix router dry-run output"</text>
+<text x="16" y="49">====================================================================</text>
+<text x="16" y="68">PSTACK v3.0 ZERO-TOKEN TASK ROUTER</text>
+<text x="16" y="87">====================================================================</text>
+<text x="16" y="106">GOAL        : fix router dry-run output</text>
+<text x="16" y="125">INTENT      : bug-fix (simple)</text>
+<text x="16" y="144">ROLE &amp; TIER : builder -&gt; fast_tier (gemini-3.8-flash-high)</text>
+<text x="16" y="163">PLAYBOOK    : .agents/pstack/playbooks/bug-fix.md</text>
+<text x="16" y="182">SCOPE LOCK  : .agents/*, scripts/*, tests/*</text>
+<text x="16" y="201">POINTERS    : 6 valid AST symbols discovered</text>
+<text x="16" y="220">HANDOFF DOC : pstack-workflow/.agents/handoffs/active-brief.md</text>
+<text x="16" y="239">====================================================================</text>
+<text x="16" y="258">[OK] Generated schema-compliant brief -&gt; pstack-workflow/.agents/handoffs/active-brief.md</text>
+<text x="16" y="277">$ ./scripts/pstack swarm --dry-run</text>
+<text x="16" y="296">====================================================================</text>
+<text x="16" y="315">PSTACK v3.1 GIT WORKTREE SWARM SCHEDULER: swarm-20261213-090221</text>
+<text x="16" y="334">Topological Execution Order: node-1 -&gt; node-2</text>
+<text x="16" y="353">Concurrent Waves           : [['node-1'], ['node-2']]</text>
+<text x="16" y="372">====================================================================</text>
+<text x="16" y="391">&gt;&gt;&gt; Wave 0 Swarm Node: node-1 (core-architecture)</text>
+<text x="16" y="410">    Role: architect | Tier: deep_tier | Model: gemini-2.5-pro</text>
+<text x="16" y="429">    Allowed Paths: ['scripts/*', '.agents/*']</text>
+<text x="16" y="448">    [OK] Node node-1 simulated and verified (sha256=e9fc800dc611)</text>
+<text x="16" y="467">&gt;&gt;&gt; Wave 1 Swarm Node: node-2 (harness-verification)</text>
+<text x="16" y="486">    Role: builder | Tier: fast_tier | Model: gemini-3.8-flash-high</text>
+<text x="16" y="505">    Allowed Paths: ['tests/*', '.agents/*']</text>
+<text x="16" y="524">    [OK] Node node-2 simulated and verified (sha256=9f753b91e818)</text>
+<text x="16" y="543">====================================================================</text>
+<text x="16" y="562">STATUS : ALL SWARM NODES VERIFIED &amp; MERGED GREEN</text>
+<text x="16" y="581">====================================================================</text>
+<text x="16" y="600">$ ./scripts/pstack verify all</text>
+<text x="16" y="619">====================================================================</text>
+<text x="16" y="638">PSTACK HANDOFF &amp; LEDGER HARNESS: active-brief.md + decision.tsv</text>
+<text x="16" y="657">====================================================================</text>
+<text x="16" y="676">STATUS : ALL CHECKS GREEN (Schema, Pointers &amp; Ledger valid)</text>
+<text x="16" y="695">====================================================================</text>
+<text x="16" y="714">====================================================================</text>
+<text x="16" y="733">PSTACK PROSE VERIFICATION HARNESS: output-draft.md</text>
+<text x="16" y="752">====================================================================</text>
+<text x="16" y="771">STATUS : ALL CHECKS GREEN (0 violations)</text>
+<text x="16" y="790">====================================================================</text>
+<text x="16" y="809">====================================================================</text>
+<text x="16" y="828">PSTACK COMMENT SICKO &amp; CODE SLOP HARNESS (28 files, 1 custom rules)</text>
+<text x="16" y="847">====================================================================</text>
+<text x="16" y="866">STATUS : ALL CHECKS GREEN (0 redundant comments, swallowed exceptions, or custom rule hits)</text>
+<text x="16" y="885">====================================================================</text>
+<text x="16" y="904">====================================================================</text>
+<text x="16" y="923">PSTACK GATE 4 RUNTIME VERIFICATION: python3 -m unittest discover -s tests -q &amp;&amp; python3 scripts/veri</text>
+<text x="16" y="942">fy-handoff.py &amp;&amp; python3 scripts/verify-code-slop.py scripts</text>
+<text x="16" y="961">====================================================================</text>
+<text x="16" y="980">STATUS : ALL CHECKS GREEN (exit=0, sha256=e8cff45565a8 -&gt; evidence-pack.md)</text>
+<text x="16" y="999">====================================================================</text>
+<text x="16" y="1018">&gt;&gt;&gt; [PSTACK SUITE] ALL 4 HARNESS GATES GREEN &lt;&lt;&lt;</text>
+<text x="16" y="1037">$</text></g></svg>
