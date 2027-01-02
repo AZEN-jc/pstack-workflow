@@ -35,8 +35,8 @@ model_tier: "deep_tier"
 
 ## 3. Evidence Pointers (Read-Only Context)
 - 任务路由与符号发现：`scripts/pstack_router.py:664-823#auto_discover_pointers_and_scope`
-- 拓扑调度与沙箱合入：`scripts/pstack_scheduler.py:72-235#merge_worktree_to_workspace`
-- 多语言正则大括号跨度：`scripts/verify-handoff.py:284-327#_find_regex_symbol_span`
+- 拓扑调度与沙箱合入：`scripts/pstack_scheduler.py:131-303#merge_worktree_to_workspace`
+- 多语言正则大括号跨度：`scripts/verify-handoff.py:340-383#_find_regex_symbol_span`
 - 无状态派发与脏树隔离：`scripts/ag-spawn.sh:103-245#on_spawn_exit`
 - 门禁总控入口：`scripts/pstack-verify.py:342-432#main`
 

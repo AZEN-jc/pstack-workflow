@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Ecosystem-8_Hosts_%2B_Stdio_MCP_Server-06B6D4?style=flat-square" alt="Ecosystem" /></a>
+  <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Ecosystem-9_Hosts_%2B_Stdio_MCP_Server-06B6D4?style=flat-square" alt="Ecosystem" /></a>
   <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Isolation-3--Way_Git_Merge_%2B_Scope_Lock-F97316?style=flat-square" alt="Isolation" /></a>
   <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Tests-31_Unit_Tests_%2B_ABCD_Bench-E11D48?style=flat-square" alt="Benchmark" /></a>
 </p>
@@ -95,7 +95,7 @@
 
 ---
 
-## 3. 本机 8 大宿主、全局 CLI 与原生 MCP 挂载矩阵 (8-Host & MCP Matrix)
+## 3. 本机 9 大宿主、全局 CLI 与原生 MCP 挂载矩阵 (9-Host & MCP Matrix)
 
 运行一次安装脚本即可在本机 8 大 Agent 宿主目录与 `~/.local/bin` 中同步激活 `pstack` [离线实测 Offline-Measured]。
 

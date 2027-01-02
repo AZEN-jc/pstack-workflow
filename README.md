@@ -21,7 +21,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Ecosystem-8_Hosts_%2B_Stdio_MCP_Server-06B6D4?style=flat-square" alt="Ecosystem" /></a>
+  <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Ecosystem-9_Hosts_%2B_Stdio_MCP_Server-06B6D4?style=flat-square" alt="Ecosystem" /></a>
   <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Isolation-3--Way_Git_Merge_%2B_Scope_Lock-F97316?style=flat-square" alt="Isolation" /></a>
   <a href="https://github.com/AZEN-jc/pstack-workflow"><img src="https://img.shields.io/badge/Tests-31_Unit_Tests_%2B_ABCD_Bench-E11D48?style=flat-square" alt="Benchmark" /></a>
 </p>
@@ -110,9 +110,9 @@ Running pstack needs no manual playbook copying. Decoupled templates ensure zero
 
 ---
 
-## 3. 8-Host Matrix, Global CLI & Native MCP Mounts
+## 3. 9-Host Matrix, Global CLI & Native MCP Mounts
 
-One bootstrap run mounts pstack across 8 hosts. Global CLI executables activate simultaneously in ~/.local/bin [Offline-Measured].
+One bootstrap run mounts pstack across 9 hosts. Global CLI executables activate simultaneously in ~/.local/bin [Offline-Measured].
 
 | Target Host | Global Mount Path | Project Auto Entry | Core Role |
 | :--- | :--- | :--- | :--- |
@@ -127,6 +127,7 @@ One bootstrap run mounts pstack across 8 hosts. Global CLI executables activate 
 | **Cursor IDE (`cursor`)** | `~/.cursor/skills-cursor/pstack` | `.cursor/rules/pstack.mdc` + `AGENTS.md` | In-editor rule enforcement |
 | **WorkBuddy AI (`workbuddy`)** | `~/.workbuddy-ai/skills/pstack` | `AGENTS.md` + `SKILL.md` | Desktop dual-tab workspace host |
 | **Pi Agent (`pi`)** | `~/.pi/agent/skills/pstack` | `AGENTS.md` + `SKILL.md` | Minimal desktop and terminal host |
+| **Cline (`cline`)** | `~/.cline/skills/pstack` | `AGENTS.md` + `SKILL.md` | VS Code agent host |
 | **Universal Agent Pool** | `~/.agents/skills/pstack` | Cross-host universal skill pool | Standardized mount point |
 
 
@@ -166,13 +167,13 @@ pipx install pstack-workflow
 uvx --from pstack-workflow pstack-mcp --self-test
 ```
 
-Clone the repository for the full 8-host global mount [Offline-Measured].
+Clone the repository for the full 9-host global mount [Offline-Measured].
 
 ```bash
 # 1. Mount 8 agent skills, OpenCode slash commands, and ~/.local/bin/pstack
 ./scripts/bootstrap-repo.sh --global
 
-# 2. Inspect status across all 8 hosts and global CLI
+# 2. Inspect status across all 9 hosts and global CLI
 pstack status
 
 # 3. Initialize lightweight workspace in any external repository (--light | --full | --symlink)
@@ -290,7 +291,7 @@ See [UPGRADE_V2.md](./UPGRADE_V2.md) for full v3.0 and v3.1 kernel hardening spe
 │   │   ├── custom-code-rules.tsv    # Dynamic code regex ban list managed via /correct
 │   │   ├── playbooks/               # 6 specialized execution playbooks
 │   │   └── principles/              # 5 core principles (Unslop, No-Comments, Prove-It-Works)
-│   └── skills/pstack/SKILL.md       # Universal skill definition across 8 hosts
+│   └── skills/pstack/SKILL.md       # Universal skill definition across 9 hosts
 └── scripts/
     ├── pstack                       # Unified CLI (init|status|route|run|swarm|arena|resume|tree|hook|mcp|verify|test|bench)
     ├── pstack_resolver.py           # PSTACK_HOME and WORKSPACE_ROOT overlay resolver
@@ -311,5 +312,5 @@ See [UPGRADE_V2.md](./UPGRADE_V2.md) for full v3.0 and v3.1 kernel hardening spe
     ├── log-decision.py              # Ledger logging tool for decision.tsv
     ├── ag-spawn.sh                  # Resilient cross-CLI launcher with timeout, quarantine, and --max-rework
     ├── record-demo.sh               # Records docs/demo.cast and docs/demo.svg from a clean clone
-    └── bootstrap-repo.sh            # Global 8-host installer and project injector
+    └── bootstrap-repo.sh            # Global 9-host installer and project injector
 ```
