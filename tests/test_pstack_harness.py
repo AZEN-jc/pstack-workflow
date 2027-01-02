@@ -1094,6 +1094,108 @@ Test pointer auto healing.
                 f"Expected pstack_hook.py in top pointers for pre-commit hook query, got: {hook_ptrs}",
             )
 
+    def test_java_kotlin_repomap_pointer_ranking(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            ws = Path(tmp).resolve()
+            java_dir = ws / "src" / "main" / "java" / "com" / "example"
+            kt_dir = ws / "src" / "main" / "kotlin" / "com" / "example"
+            java_dir.mkdir(parents=True)
+            kt_dir.mkdir(parents=True)
+            (java_dir / "OrderStateMachine.java").write_text(
+                "package com.example;\n"
+                "\n"
+                "import java.io.IOException;\n"
+                "import java.util.*;\n"
+                "\n"
+                "public class OrderStateMachine {\n"
+                "    private final Map<String, String> cache = new HashMap<>();\n"
+                "\n"
+                "    public String recoverTimeoutState(String order, String key) throws IOException {\n"
+                "        String json = \"\"\"\n"
+                "            {\"state\": \"timeout\", \"brace\": \"}\"}\n"
+                "            \"\"\";\n"
+                "        return order + key + json;\n"
+                "    }\n"
+                "\n"
+                "    public String resumeOrderState(String key) {\n"
+                "        return key;\n"
+                "    }\n"
+                "}\n",
+                encoding="utf-8",
+            )
+            (kt_dir / "OrderTimeoutService.kt").write_text(
+                "package com.example\n"
+                "\n"
+                "sealed interface OrderResult {\n"
+                "    data class Success(val id: String) : OrderResult\n"
+                "}\n"
+                "\n"
+                "data class Order(val id: String, val state: String)\n"
+                "\n"
+                "class OrderTimeoutService(private val repo: OrderRepository) {\n"
+                "    fun recoverTimeoutState(order: Order): OrderResult {\n"
+                "        val msg = \"\"\"\n"
+                "            {\"state\": \"timeout\"}\n"
+                "        \"\"\".trimIndent()\n"
+                "        return OrderResult.Success(order.id + msg)\n"
+                "    }\n"
+                "\n"
+                "    override fun toString(): String = \"OrderTimeoutService\"\n"
+                "\n"
+                "    suspend fun resumeOrderState(\n"
+                "        id: String,\n"
+                "        retries: Int = 3,\n"
+                "    ): Boolean {\n"
+                "        return repo.exists(id)\n"
+                "    }\n"
+                "\n"
+                "    fun Order.isTimedOut(): Boolean = state == \"TIMEOUT\"\n"
+                "}\n"
+                "\n"
+                "fun interface TimeoutListener {\n"
+                "    fun onTimeout(order: Order)\n"
+                "}\n",
+                encoding="utf-8",
+            )
+
+            ptrs, scope = auto_discover_pointers_and_scope("修复订单状态机超时恢复异常", ws)
+            joined = "\n".join(ptrs)
+            self.assertIn("src/main/java/com/example/OrderStateMachine.java:9-14#recoverTimeoutState", joined)
+            self.assertIn("src/main/java/com/example/OrderStateMachine.java:16-18#resumeOrderState", joined)
+            self.assertIn("src/main/kotlin/com/example/OrderTimeoutService.kt:10-15#recoverTimeoutState", joined)
+            self.assertIn("src/main/kotlin/com/example/OrderTimeoutService.kt:19-24#resumeOrderState", joined)
+            self.assertIn("src/*", scope)
+            for ptr in ptrs:
+                res = verify_handoff.resolve_and_validate_pointer(ptr, ws)
+                self.assertTrue(res["valid"], f"Invalid Java/Kotlin pointer {ptr}: {res}")
+                self.assertIsNone(res["drift_note"], f"Unexpected drift on {ptr}: {res}")
+
+            class_ptrs, _ = auto_discover_pointers_and_scope("重构 OrderStateMachine 订单状态机类", ws)
+            self.assertTrue(
+                any("OrderStateMachine.java:6-19#OrderStateMachine" in p for p in class_ptrs),
+                f"Expected Java class pointer, got: {class_ptrs}",
+            )
+
+            expr_ptrs, _ = auto_discover_pointers_and_scope("修复订单超时判定 isTimedOut 异常", ws)
+            self.assertIn(
+                "src/main/kotlin/com/example/OrderTimeoutService.kt:26-26#isTimedOut",
+                "\n".join(expr_ptrs),
+            )
+
+            proc = subprocess.run(
+                [sys.executable, str(SCRIPTS_DIR / "pstack_router.py"), "route", "修复订单状态机超时恢复异常", "--json"],
+                cwd=ws,
+                env={**os.environ, "PSTACK_WORKSPACE": str(ws), "PSTACK_HOME": str(REPO_ROOT)},
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(proc.returncode, 0, proc.stderr)
+            payload = json.loads(proc.stdout)
+            cli_joined = "\n".join(payload["pointers"])
+            self.assertIn("OrderStateMachine.java:9-14#recoverTimeoutState", cli_joined)
+            self.assertIn("OrderTimeoutService.kt:10-15#recoverTimeoutState", cli_joined)
+
     def test_parallel_swarm_and_3way_git_merge(self) -> None:
         levels = topological_levels(
             {

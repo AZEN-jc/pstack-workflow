@@ -9,7 +9,7 @@ from pathlib import Path
 
 from pstack_resolver import get_pstack_home, get_workspace_root
 
-CODE_EXTENSIONS = {".py", ".sh", ".js", ".ts", ".tsx", ".go", ".rs"}
+CODE_EXTENSIONS = {".py", ".sh", ".js", ".ts", ".tsx", ".go", ".rs", ".java", ".kt"}
 
 SKIP_DIRS = {
     ".git", ".venv", "venv", "node_modules", "dist", "build", "coverage",

@@ -26,7 +26,7 @@ POINTER_PARSE_RE = re.compile(
     r"^([A-Za-z0-9_./-]+?)(?::(\d+)(?:-(\d+))?)?(?:#([^\s`@]+))?(?:@([0-9a-fA-F]{4,40}))?$"
 )
 SUPPORTED_POINTER_SUFFIXES = (
-    ".md", ".py", ".tsv", ".sh", ".json", ".js", ".ts", ".tsx", ".go", ".rs", ".txt", ".yml", ".yaml", ".toml"
+    ".md", ".py", ".tsv", ".sh", ".json", ".js", ".ts", ".tsx", ".go", ".rs", ".java", ".kt", ".txt", ".yml", ".yaml", ".toml"
 )
 
 
@@ -391,6 +391,13 @@ def find_symbol_span(file_path: Path, symbol_name: str) -> tuple[int, int] | Non
         span = _find_python_symbol_span(text, symbol_name)
         if span is not None:
             return span
+    if file_path.suffix in (".java", ".kt"):
+        from pstack_router import _extract_file_symbols
+
+        for start, end, name in _extract_file_symbols(file_path, text):
+            if name == symbol_name:
+                return start, end
+        return None
     lines = text.splitlines()
     return _find_regex_symbol_span(lines, symbol_name, file_path.suffix)
 

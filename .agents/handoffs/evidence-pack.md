@@ -11,15 +11,15 @@
 - Logged into `github.com` via `gh` CLI as `azen07508-debug` with `repo`, `workflow`, `gist` scopes.
 
 ## Runtime Verification Digest
-- **Command**: `python3 -m unittest discover -s tests -q && python3 scripts/verify-handoff.py && python3 scripts/verify-code-slop.py scripts tests` (`[实测 Measured]` at `2026-12-20T04:37:24+00:00`)
-- **Exit Code & Digest**: `exit=0` | `sha256=0948e1c5341e`
-- **Git Diff Summary**: `3 files changed, 76 insertions(+), 3 deletions(-)`
+- **Command**: `python3 -m unittest discover -s tests -q && python3 scripts/verify-handoff.py && python3 scripts/verify-code-slop.py scripts tests` (`[实测 Measured]` at `2026-12-27T22:41:57+08:00`)
+- **Exit Code & Digest**: `exit=0` | `sha256=00bab5320c62`
+- **Git Diff Summary**: `11 files changed, 320 insertions(+), 28 deletions(-)`
 - **Output Tail**:
 ```text
   ====================================================================
   STATUS : ALL CHECKS GREEN (0 redundant comments, swallowed exceptions, or custom rule hi
   ====================================================================
   ----------------------------------------------------------------------
-  Ran 32 tests in 7.959s
+  Ran 32 tests in 47.940s
   OK
 ```
