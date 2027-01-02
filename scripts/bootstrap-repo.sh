@@ -61,6 +61,14 @@ register_global_agents() {
       ln -sfn "$src_dir" "$parent_dir/$skill_name"
       echo "[OK] Linked global skill: $parent_dir/$skill_name -> $src_dir"
     done
+
+    if [[ -d "$HOME/.cline" ]]; then
+      mkdir -p "$HOME/.cline/skills"
+      ln -sfn "$src_dir" "$HOME/.cline/skills/$skill_name"
+      echo "[OK] Linked Cline skill: $HOME/.cline/skills/$skill_name -> $src_dir"
+    else
+      echo "[SKIP] Cline host not detected: $HOME/.cline"
+    fi
   done
 
   local opencode_cmd_dir="$HOME/.config/opencode/command"
@@ -101,6 +109,7 @@ print_status() {
     "OpenCode Command (/pstack-swarm):$HOME/.config/opencode/command/pstack-swarm.md"
     "OpenCode Command (/pstack-mcp):$HOME/.config/opencode/command/pstack-mcp.md"
     "Cursor IDE (cursor):$HOME/.cursor/skills-cursor/pstack"
+    "Cline (cline):$HOME/.cline/skills/pstack|$HOME/.cline"
     "WorkBuddy AI (workbuddy-ai):$HOME/.workbuddy-ai/skills/pstack"
     "WorkBuddy (workbuddy):$HOME/.workbuddy/skills/pstack"
     "Pi Agent (pi):$HOME/.pi/agent/skills/pstack"
@@ -108,9 +117,16 @@ print_status() {
   )
   local missing=0
   for item in "${entries[@]}"; do
-    local label="${item%%:*}"
-    local path="${item#*:}"
-    if [[ -e "$path" ]]; then
+    local mount_spec="${item%%|*}"
+    local host_root=""
+    if [[ "$item" == *"|"* ]]; then
+      host_root="${item#*|}"
+    fi
+    local label="${mount_spec%%:*}"
+    local path="${mount_spec#*:}"
+    if [[ -n "$host_root" && ! -d "$host_root" ]]; then
+      printf "  [NOT INSTALLED] %-29s -> %s\n" "$label" "$path"
+    elif [[ -e "$path" ]]; then
       local resolved
       resolved="$(readlink "$path" || echo "$path")"
       printf "  [MOUNTED] %-32s -> %s\n" "$label" "$resolved"
